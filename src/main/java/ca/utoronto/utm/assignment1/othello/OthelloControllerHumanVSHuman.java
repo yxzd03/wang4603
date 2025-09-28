@@ -9,6 +9,7 @@ package ca.utoronto.utm.assignment1.othello;
  */
 public class OthelloControllerHumanVSHuman {
 
+
 	protected Othello othello;
 	PlayerHuman player1, player2;
 

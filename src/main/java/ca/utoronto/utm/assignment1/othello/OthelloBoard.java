@@ -42,7 +42,13 @@ public class OthelloBoard {
 	 * @return P2 or P1, the opposite of player
 	 */
 	public static char otherPlayer(char player) {
-		return EMPTY;
+		if (player == 'X'){
+			return 'O';
+		}if (player == 'O'){
+			return 'X';
+		}else{
+			return EMPTY;
+		}
 	}
 
 	/**
@@ -52,7 +58,7 @@ public class OthelloBoard {
 	 * @return P1,P2 or EMPTY, EMPTY is returned for an invalid (row,col)
 	 */
 	public char get(int row, int col) {
-		return EMPTY;
+		return this.board[row][col];
 	}
 
 	/**
@@ -63,8 +69,8 @@ public class OthelloBoard {
 	 *         a position on the board.
 	 */
 	private boolean validCoordinate(int row, int col) {
-		return true;
-	}
+        return row >= 0 && row < this.getDimension() && col >= 0 && col < this.getDimension();
+    }
 
 	/**
 	 * Check if there is an alternation of P1 next to P2, starting at (row,col) in
@@ -85,6 +91,31 @@ public class OthelloBoard {
 	 *         alternation
 	 */
 	private char alternation(int row, int col, int drow, int dcol) {
+
+		if(!validCoordinate(row, col) || this.board[row][col] == EMPTY){
+			return EMPTY;
+		}
+		char other = this.board[row][col];
+		char self = OthelloBoard.otherPlayer(other);
+
+		int newRow = row + drow;
+		int newCol = col + dcol;
+
+		if(drow ==  0 && dcol == 0){
+			return EMPTY;
+		}
+
+		while(validCoordinate(newRow, newCol)){
+			char curr = this.board[newRow][newCol];
+			if(curr == EMPTY){
+				return EMPTY;
+			}
+			if(curr == self){
+				return self;
+			}
+			newRow += drow;
+			newCol += dcol;
+		}
 		return EMPTY;
 	}
 
@@ -92,20 +123,41 @@ public class OthelloBoard {
 	 * flip all other player tokens to player, starting at (row,col) in direction
 	 * (drow, dcol). Example: If (drow,dcol)=(0,1) and player==O then XXXO will
 	 * result in a flip to OOOO
-	 * 
-	 * @param row    starting row, in {0,...,dim-1} (typically {0,...,7})
-	 * @param col    starting col, in {0,...,dim-1} (typically {0,...,7})
-	 * @param drow   the row direction, in {-1,0,1}
-	 * @param dcol   the col direction, in {-1,0,1}
-	 * @param player Either OthelloBoard.P1 or OthelloBoard.P2, the target token to
-	 *               flip to.
+	 *
+	 * @param row  starting row, in {0,...,dim-1} (typically {0,...,7})
+	 * @param col  starting col, in {0,...,dim-1} (typically {0,...,7})
+	 * @param drow the row direction, in {-1,0,1}
+	 * @param dcol the col direction, in {-1,0,1}
 	 * @return the number of other player tokens actually flipped, -1 if this is not
-	 *         a valid move in this one direction, that is, EMPTY or the end of the
-	 *         board is reached before seeing a player token.
+	 * a valid move in this one direction, that is, EMPTY or the end of the
+	 * board is reached before seeing a player token.
 	 */
-	private int flip(int row, int col, int drow, int dcol, char player) {
-		return -1;
-	}
+	private int flip(int row, int col, int drow, int dcol) {
+		if (!validCoordinate(row, col)){
+			return -1;
+		}
+		char player = this.board[row][col];
+		char other = otherPlayer(player);
+
+		if (this.board[row][col] == other){
+			return -1;
+		}
+
+		int tempRow = row;
+		int tenpCol = col;
+
+
+		int count = 0;
+
+        while (validCoordinate(tempRow, tenpCol)) {
+            this.board[tempRow][tenpCol] = player;
+            count += 1;
+            tempRow += drow;
+            tenpCol += dcol;
+        }
+        return count;
+
+    }
 
 	/**
 	 * Return which player has a move (row,col) in direction (drow,dcol).
@@ -117,8 +169,22 @@ public class OthelloBoard {
 	 * @return P1,P2,EMPTY
 	 */
 	private char hasMove(int row, int col, int drow, int dcol) {
-		return EMPTY;
-	}
+		char prev = this.board[row][col];
+		if(this.board[row][col] == EMPTY){
+			this.board[row][col] = P1;
+			if(alternation(row + drow,col + dcol,drow,dcol) == P1){
+				this.board[row][col] = prev;
+				return P1;
+			}
+			this.board[row][col] = P2;
+			if(alternation(row + drow,col + dcol,drow,dcol) == P2) {
+				this.board[row][col] = prev;
+				return P2;
+			}
+			this.board[row][col] = prev;
+        }
+        return EMPTY;
+    }
 
 	/**
 	 * 
@@ -126,6 +192,27 @@ public class OthelloBoard {
 	 *         neither do.
 	 */
 	public char hasMove() {
+		boolean MoveP1 = false;
+		boolean MoveP2 = false;
+
+
+		for(int i = 0; i < this.getDimension(); i++){
+			for(int j = 0; j < this.getDimension(); j++){
+				if(this.board[i][j] == EMPTY){
+					for(int dr = -1; dr <= 1; dr++){
+						for(int dc = -1; dc <= 1; dc++){
+							if(dr == 0 && dc == 0){continue;}
+							char result = hasMove(i, j, dr, dc);
+							if(result == P1) {MoveP1 = true;}
+							if(result == P2) {MoveP2 = true;}
+						}
+					}
+				}
+			}
+		}
+		if(MoveP1 && MoveP2){return 'B';}
+		if(MoveP1){return P1;}
+		if(MoveP2){return P2;}
 		return EMPTY;
 	}
 
@@ -142,8 +229,21 @@ public class OthelloBoard {
 	public boolean move(int row, int col, char player) {
 		// HINT: Use some of the above helper methods to get this methods
 		// job done!!
+		boolean moved = false;
 
-		return true;
+		for(int dr = -1; dr <= 1; dr++){
+			for(int dc = -1; dc <= 1; dc++){
+				if(dr == 0 && dc == 0){continue;}
+				if(hasMove(row, col, dr, dc) == player){
+					this.board[row][col] = player;
+					flip(row, col, dr, dc);
+					this.board[row][col] = EMPTY;
+					moved = true;
+				}
+			}
+		}
+		this.board[row][col] = player;
+		return moved;
 	}
 
 	/**
@@ -153,6 +253,14 @@ public class OthelloBoard {
 	 */
 	public int getCount(char player) {
 		int count = 0;
+		for(int i = 0; i < this.dim; i++){
+			for(int j = 0; j < this.dim; j++){
+
+				if(this.board[i][j] == player){
+					count += 1;
+				}
+			}
+		}
 		return count;
 	}
 
@@ -206,14 +314,16 @@ public class OthelloBoard {
 	public static void main(String[] args) {
 		
 		OthelloBoard ob = new OthelloBoard(8);
-		System.out.println(ob.toString());
+		System.out.println(ob.toString()); // print board
 		System.out.println("getCount(P1)=" + ob.getCount(P1));
 		System.out.println("getCount(P2)=" + ob.getCount(P2));
+
 		for (int row = 0; row < ob.dim; row++) {
 			for (int col = 0; col < ob.dim; col++) {
 				ob.board[row][col] = P1;
 			}
 		}
+		System.out.println();
 		System.out.println(ob.toString());
 		System.out.println("getCount(P1)=" + ob.getCount(P1));
 		System.out.println("getCount(P2)=" + ob.getCount(P2));
